@@ -156,7 +156,7 @@ function showPass() {
     const last = S.revealIdx === S.players.length-1;
     app.innerHTML = `<div class="card" style="text-align:center">
       <h2>${esc(p.name)}, your word is</h2>
-      <div class="big">${w ? esc(w) : '— nothing —<br><span style="font-size:1rem;font-weight:500">You are Mr White! Bluff your way through.</span>'}</div>
+      <div class="big">${w ? esc(w) : '— You are Mr White —<br><span style="font-size:1rem;font-weight:500">You are Mr White! Bluff your way through.</span>'}</div>
       <p class="muted">Memorise it, then hide the screen.</p>
       <button id="hide">${last ? 'Hide &amp; start round 1' : 'Hide &amp; pass on'}</button></div>`;
     document.getElementById('hide').onclick = () => { S.revealIdx++; last ? showRound() : showPass(); };
