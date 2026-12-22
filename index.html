@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Party Games</title>
+<style>
+  :root { --bg:#14111f; --card:#221d36; --accent:#ff5d8f; --text:#f4f1ff; --muted:#a59fc4; }
+  * { box-sizing: border-box; }
+  body { margin:0; min-height:100vh; background:radial-gradient(circle at top,#2b2150,var(--bg)); color:var(--text);
+         font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; padding:max(24px,env(safe-area-inset-top)) 14px 24px; -webkit-tap-highlight-color:transparent; touch-action:manipulation; }
+  .wrap { max-width:900px; margin:0 auto; }
+  h1 { text-align:center; font-size:2.6rem; margin:0 0 6px; }
+  p.sub { text-align:center; color:var(--muted); margin:0 0 36px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:18px; }
+  a.game { display:block; background:var(--card); border-radius:18px; padding:24px; text-decoration:none; color:inherit;
+           border:2px solid transparent; transition:.15s transform,.15s border-color; }
+  a.game:hover { transform:translateY(-4px); border-color:var(--accent); }
+  .emoji { font-size:3rem; }
+  .game h2 { margin:10px 0 6px; }
+  .game p { margin:0; color:var(--muted); font-size:.95rem; }
+  .meta { margin-top:12px; font-size:.8rem; color:var(--accent); }
+  .soon { opacity:.45; border:2px dashed #4a4270; cursor:default; }
+  .soon:hover { transform:none; border-color:#4a4270; }
+@media (max-width:480px){ h1{font-size:2rem} .grid{grid-template-columns:1fr} a.game{padding:18px} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🎉 Party Games</h1>
+  <p class="sub">Pick a game and pass the phone around.</p>
+  <div class="grid" id="games"></div>
+</div>
+<script>
+  // Add a new game here as we build them.
+  const GAMES = [
+    { title:"Mr White", emoji:"🕵️", url:"mr-white.html", players:"3–20 players",
+      desc:"Civilians, Undercovers and a clueless Mr White. Describe your word, vote out the impostors." },
+    { title:"More games coming…", emoji:"✨", url:null, players:"", desc:"Tell me what to build next!" }
+  ];
+  const grid = document.getElementById('games');
+  GAMES.forEach(g => {
+    const a = document.createElement(g.url ? 'a' : 'div');
+    a.className = 'game' + (g.url ? '' : ' soon');
+    if (g.url) a.href = g.url;
+    const e = document.createElement('div'); e.className='emoji'; e.textContent=g.emoji;
+    const h = document.createElement('h2'); h.textContent=g.title;
+    const p = document.createElement('p'); p.textContent=g.desc;
+    a.append(e,h,p);
+    if (g.players) { const m=document.createElement('div'); m.className='meta'; m.textContent=g.players; a.append(m); }
+    grid.append(a);
+  });
+</script>
+</body>
+</html>

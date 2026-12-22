@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mr White – Party Games</title>
+<style>
+  :root { --bg:#14111f; --card:#221d36; --accent:#ff5d8f; --text:#f4f1ff; --muted:#a59fc4; --good:#3ddc97; --bad:#ff5d5d; }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; min-height:100dvh; background:radial-gradient(circle at top,#2b2150,var(--bg)); color:var(--text);
+         font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; padding:max(16px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+         -webkit-tap-highlight-color:transparent; touch-action:manipulation; -webkit-text-size-adjust:100%; }
+  .wrap { max-width:560px; margin:0 auto; }
+  .top { display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; }
+  .top a { color:var(--muted); text-decoration:none; font-size:.9rem; }
+  h1 { margin:0 0 4px; font-size:1.8rem; }
+  h2 { margin:0 0 10px; }
+  .card { background:var(--card); border-radius:18px; padding:22px; margin-bottom:16px; }
+  .muted { color:var(--muted); font-size:.9rem; }
+  label { display:block; margin:14px 0 4px; font-weight:600; }
+  input[type=number], input[type=text] { width:100%; padding:13px; font-size:16px; min-height:48px; border-radius:10px; border:2px solid #3a3260;
+         background:#161229; color:var(--text); }
+  button { font-size:1.05rem; font-weight:700; padding:16px 18px; min-height:52px; border:0; border-radius:12px; cursor:pointer;
+           background:var(--accent); color:#fff; width:100%; margin-top:14px; }
+  button.alt { background:#3a3260; }
+  button.good { background:var(--good); color:#0b2a1d; }
+  button.bad { background:var(--bad); }
+  button:disabled { opacity:.4; cursor:not-allowed; }
+  .row { display:flex; gap:10px; } .row > * { flex:1; }
+  .err { color:var(--bad); margin-top:10px; min-height:1.2em; }
+  .big { font-size:2.4rem; font-weight:800; text-align:center; padding:26px 8px; border-radius:14px; background:#161229;
+         margin:14px 0; word-break:break-word; }
+  .players { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px; }
+  .pl { padding:16px 8px; min-height:56px; overflow-wrap:anywhere; border-radius:12px; background:#2e2750; text-align:center; font-weight:600; border:2px solid transparent;
+        cursor:pointer; color:var(--text); font-size:1rem; margin:0; }
+  .pl:hover { border-color:var(--accent); }
+  .pl.dead { opacity:.35; text-decoration:line-through; cursor:default; }
+  .pl.sel { border-color:var(--accent); background:#4a2a52; }
+  .tag { display:inline-block; padding:3px 10px; border-radius:20px; font-size:.8rem; font-weight:700; }
+  .t-civ { background:#1f5c47; color:#bff5de; } .t-und { background:#6b2a4a; color:#ffc4dc; } .t-mw { background:#44406a; color:#ddd9ff; }
+  table { width:100%; border-collapse:collapse; margin-top:8px; } td { padding:8px 4px; border-bottom:1px solid #3a3260; }
+  .hidden { display:none; }
+  .stat { display:flex; justify-content:space-between; font-size:.9rem; color:var(--muted); margin-bottom:8px; }
+@media (max-width:420px){
+    .card{padding:16px} h1{font-size:1.5rem} .big{font-size:1.9rem;padding:20px 8px}
+    .stat{flex-wrap:wrap;gap:4px 12px} .row{flex-direction:column;gap:0}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><a href="index.html">← All games</a><span class="muted" id="gameNo"></span></div>
+  <div id="app"></div>
+</div>
+
+<script>
+/* ---------- 40 word pairs: [civilian word, undercover word] (play 20+ games without repeats) ---------- */
+const PAIRS = [
+  ["Pizza","Flatbread"],["Coffee","Tea"],["Cat","Tiger"],["Beach","Desert"],["Guitar","Violin"],
+  ["Football","Rugby"],["Doctor","Nurse"],["Apple","Pear"],["Train","Metro"],["Pen","Pencil"],
+  ["Cinema","Theatre"],["Burger","Sandwich"],["Shirt","Jacket"],["Sofa","Bed"],["River","Lake"],
+  ["Bus","Taxi"],["Moon","Sun"],["Chocolate","Candy"],["King","Emperor"],["Wallet","Purse"],
+  ["Soup","Stew"],["Laptop","Tablet"],["Bike","Scooter"],["Snow","Ice"],["Lion","Leopard"],
+  ["Kite","Balloon"],["Bakery","Cafe"],["Hotel","Hostel"],["Wine","Beer"],["Singer","Rapper"],
+  ["Mountain","Hill"],["Ring","Bracelet"],["Spoon","Fork"],["Rain","Shower"],["Butter","Cheese"],
+  ["School","College"],["Candle","Lamp"],["Passport","Visa"],["Cake","Pie"],["Ocean","Pool"]
+];
+const MIN_ROUNDS = 20;
+
+/* ---------- state ---------- */
+let S = null;          // current game
+let usedPairs = [];    // indexes already used this session
+let gamesPlayed = 0;
+const app = document.getElementById('app');
+
+const shuffle = a => { a = a.slice(); for (let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const tagFor = r => r==='civilian' ? '<span class="tag t-civ">Civilian</span>' : r==='undercover' ? '<span class="tag t-und">Undercover</span>' : '<span class="tag t-mw">Mr White</span>';
+const alive = role => S.players.filter(p => p.alive && (!role || p.role===role));
+
+/* ---------- 1. Setup ---------- */
+function showSetup(msg='') {
+  const cfg = S?.cfg || {n:6, c:3, u:2};
+  document.getElementById('gameNo').textContent = gamesPlayed ? `Games played: ${gamesPlayed}` : '';
+  app.innerHTML = `
+    <div class="card">
+      <h1>🕵️ Mr White</h1>
+      <p class="muted">Civilians share one word, Undercovers get a similar word, Mr White gets nothing. Describe your word without saying it, then vote someone out.</p>
+      <label>Total players</label><input type="number" id="n" min="3" max="20" value="${cfg.n}">
+      <label>Civilians</label><input type="number" id="c" min="1" value="${cfg.c}">
+      <label>Undercover</label><input type="number" id="u" min="0" value="${cfg.u}">
+      <p class="muted" id="mwInfo"></p>
+      <div class="err" id="err">${esc(msg)}</div>
+      <button id="go">Next: enter names</button>
+    </div>
+    <div class="card muted">
+      <b>How you win</b><br>
+      • Civilians win when every Undercover and Mr White is voted out.<br>
+      • Undercovers win when they outnumber the Civilians.<br>
+      • A voted-out Mr White gets one guess at the Civilian word — right guess and Mr White wins!<br>
+      • ${PAIRS.length} word pairs, so you can play ${PAIRS.length} games with no repeats.
+    </div>`;
+  const n=document.getElementById('n'), c=document.getElementById('c'), u=document.getElementById('u');
+  const upd = () => { const mw = (+n.value)-(+c.value)-(+u.value);
+    document.getElementById('mwInfo').textContent = `Mr White: ${mw} (players − civilians − undercover)`; };
+  [n,c,u].forEach(e => e.oninput = upd); upd();
+  document.getElementById('go').onclick = () => {
+    const N=+n.value, C=+c.value, U=+u.value, MW=N-C-U;
+    S = { cfg:{n:N,c:C,u:U} };
+    if (!Number.isInteger(N)||!Number.isInteger(C)||!Number.isInteger(U)) return showSetup('Use whole numbers.');
+    if (N<3||N>20) return showSetup('Players must be between 3 and 20.');
+    if (C<1||U<0) return showSetup('Need at least 1 civilian and 0 or more undercover.');
+    if (MW<0) return showSetup('Civilians + Undercover cannot exceed total players.');
+    if (U+MW<1) return showSetup('Need at least one Undercover or Mr White.');
+    if (U>=C && U>0) return showSetup('Undercover must be fewer than Civilians, or the game ends instantly.');
+    showNames(N,C,U,MW);
+  };
+}
+
+/* ---------- 2. Names ---------- */
+function showNames(N,C,U,MW) {
+  const prev = S.names || [];
+  let inputs = '';
+  for (let i=0;i<N;i++) inputs += `<label>Player ${i+1}</label><input type="text" class="nm" maxlength="14" value="${esc(prev[i]||'')}" placeholder="Player ${i+1}">`;
+  app.innerHTML = `<div class="card"><h2>Who's playing?</h2><p class="muted">Names are optional.</p>${inputs}
+    <button id="start">Start game</button><button class="alt" id="back">Back</button></div>`;
+  document.getElementById('back').onclick = () => showSetup();
+  document.getElementById('start').onclick = () => {
+    const names = [...document.querySelectorAll('.nm')].map((e,i) => e.value.trim() || `Player ${i+1}`);
+    startGame(names,C,U,MW);
+  };
+}
+
+/* ---------- 3. Start & role reveal ---------- */
+function startGame(names,C,U,MW) {
+  let free = PAIRS.map((_,i)=>i).filter(i=>!usedPairs.includes(i));
+  if (!free.length) { usedPairs = []; free = PAIRS.map((_,i)=>i); }
+  const pi = free[Math.floor(Math.random()*free.length)]; usedPairs.push(pi);
+  let pair = PAIRS[pi];
+  if (Math.random()<.5) pair = [pair[1],pair[0]];            // randomly swap which word is civilian
+  const roles = shuffle([...Array(C).fill('civilian'),...Array(U).fill('undercover'),...Array(MW).fill('mrwhite')]);
+  S = { cfg:{n:names.length,c:C,u:U}, names, civWord:pair[0], undWord:pair[1], round:1, revealIdx:0,
+        players: names.map((name,i)=>({name, role:roles[i], alive:true})), log:[] };
+  showPass();
+}
+function wordFor(p) { return p.role==='civilian' ? S.civWord : p.role==='undercover' ? S.undWord : null; }
+
+function showPass() {
+  const p = S.players[S.revealIdx];
+  app.innerHTML = `<div class="card" style="text-align:center">
+    <p class="muted">Player ${S.revealIdx+1} of ${S.players.length}</p>
+    <h2>Pass the phone to</h2><div class="big">${esc(p.name)}</div>
+    <button id="show">I'm ${esc(p.name)} – show my word</button></div>`;
+  document.getElementById('show').onclick = () => {
+    const w = wordFor(p);
+    const last = S.revealIdx === S.players.length-1;
+    app.innerHTML = `<div class="card" style="text-align:center">
+      <h2>${esc(p.name)}, your word is</h2>
+      <div class="big">${w ? esc(w) : '— nothing —<br><span style="font-size:1rem;font-weight:500">You are Mr White! Bluff your way through.</span>'}</div>
+      <p class="muted">Memorise it, then hide the screen.</p>
+      <button id="hide">${last ? 'Hide &amp; start round 1' : 'Hide &amp; pass on'}</button></div>`;
+    document.getElementById('hide').onclick = () => { S.revealIdx++; last ? showRound() : showPass(); };
+  };
+}
+
+/* ---------- 4. Rounds ---------- */
+function showRound() {
+  const a = alive();
+  if (!S.order || S.order.round !== S.round) S.order = { round:S.round, list:shuffle(a.map(p=>p.name)) };
+  S.sel = null;
+  document.getElementById('gameNo').textContent = `Round ${S.round}`;
+  app.innerHTML = `<div class="card">
+      <div class="stat"><span>Civilians alive: <b>${alive('civilian').length}</b></span><span>Undercover alive: <b>${alive('undercover').length}</b></span><span>Mr White alive: <b>${alive('mrwhite').length}</b></span></div>
+      <h2>Round ${S.round}</h2>
+      <p class="muted">Speaking order — each player gives one clue about their word:</p>
+      <ol>${S.order.list.map(n=>`<li>${esc(n)}</li>`).join('')}</ol>
+      <p class="muted">Discuss, then vote. Tap the player the group votes out:</p>
+      <div class="players" id="pl"></div>
+      <button id="elim" disabled>Eliminate</button></div>`;
+  const pl = document.getElementById('pl');
+  S.players.forEach((p,i) => {
+    const b = document.createElement('button'); b.className = 'pl' + (p.alive?'':' dead'); b.textContent = p.name;
+    if (p.alive) b.onclick = () => { S.sel=i; [...pl.children].forEach(x=>x.classList.remove('sel')); b.classList.add('sel'); document.getElementById('elim').disabled=false; };
+    pl.append(b);
+  });
+  document.getElementById('elim').onclick = () => eliminate(S.sel);
+}
+
+function eliminate(i) {
+  const p = S.players[i]; p.alive = false;
+  S.log.push(`Round ${S.round}: ${p.name} (${p.role==='mrwhite'?'Mr White':p.role})`);
+  if (p.role === 'mrwhite') {
+    app.innerHTML = `<div class="card" style="text-align:center"><h2>${esc(p.name)} was Mr White!</h2>
+      <p>One chance to win: guess the <b>Civilian</b> word out loud.</p>
+      <p class="muted">Everyone else: was the guess correct?</p>
+      <div class="row"><button class="good" id="yes">Correct guess</button><button class="bad" id="no">Wrong guess</button></div></div>`;
+    document.getElementById('yes').onclick = () => endGame('mrwhite', `${p.name} (Mr White) guessed the Civilian word!`);
+    document.getElementById('no').onclick = () => afterElimination(p);
+  } else afterElimination(p);
+}
+
+function afterElimination(p) {
+  const C = alive('civilian').length, U = alive('undercover').length, MW = alive('mrwhite').length;
+  let end = null;
+  if (U > C) end = ['undercover','Undercovers outnumber the Civilians!'];
+  else if (C === 0) end = [U ? 'undercover' : 'mrwhite','No Civilians left!'];
+  else if (U + MW === 0) end = ['civilian','All Undercovers and Mr White are out!'];
+  if (end) return endGame(end[0], end[1]);
+
+  app.innerHTML = `<div class="card" style="text-align:center"><h2>${esc(p.name)} is out</h2>
+    <p>They were ${tagFor(p.role)}</p>
+    <p class="muted">The game continues… ${C} civilian${C!==1?'s':''} vs ${U} undercover${MW?` + ${MW} Mr White`:''} remaining.</p>
+    <button id="next">Next round</button></div>`;
+  document.getElementById('next').onclick = () => { S.round++; showRound(); };
+}
+
+/* ---------- 5. End ---------- */
+function endGame(winner, why) {
+  gamesPlayed++;
+  const title = { civilian:'🎉 Civilians win!', undercover:'😈 Undercovers win!', mrwhite:'🕵️ Mr White wins!' }[winner];
+  document.getElementById('gameNo').textContent = `Games played: ${gamesPlayed}`;
+  app.innerHTML = `<div class="card" style="text-align:center"><h1>${title}</h1><p class="muted">${esc(why)}</p>
+      <p>Civilian word: <b>${esc(S.civWord)}</b><br>Undercover word: <b>${esc(S.undWord)}</b></p></div>
+    <div class="card"><h2>Everyone's role</h2><table>
+      ${S.players.map(p=>`<tr><td>${esc(p.name)}${p.alive?'':' <span class="muted">(out)</span>'}</td><td style="text-align:right">${tagFor(p.role)}</td></tr>`).join('')}
+    </table></div>
+    <button id="again">Play again (same settings)</button>
+    <button class="alt" id="cfg">Change settings</button>`;
+  document.getElementById('again').onclick = () => { const {n,c,u}=S.cfg; startGame(S.names,c,u,n-c-u); };
+  document.getElementById('cfg').onclick = () => showSetup();
+}
+
+showSetup();
+</script>
+</body>
+</html>
