@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ludo – Party Games</title>
+<script>document.documentElement.dataset.theme = localStorage.getItem('pg-theme') || 'light';</script>
+<style>
+  :root, [data-theme="light"] {
+    --bg:#f7f3ea; --bg2:#fffdf8; --card:#ffffff; --inset:#f3eee2; --line:#e4dccb; --chip:#f3eee2; --sel:#efe0b8;
+    --text:#1d2036; --muted:#6c6a7c; --accent:#b08a2e; --btn:linear-gradient(135deg,#2a3166,#161b3d); --btn-text:#f5e6b8;
+    --alt:#ece5d3; --alt-text:#1d2036; --good:#2f9e6e; --good-text:#fff; --bad:#c0392b; --bad-text:#fff;
+    --civ-bg:#d9f0e4; --civ-fg:#14573a; --und-bg:#f6dbe4; --und-fg:#7d2447; --mw-bg:#dfe1f5; --mw-fg:#2a3166;
+    --shadow:0 6px 24px rgba(60,45,10,.10); color-scheme:light;
+  }
+  [data-theme="dark"] {
+    --bg:#0c0d17; --bg2:#1b1d33; --card:#171829; --inset:#0f1020; --line:#2c2f4a; --chip:#222540; --sel:#4a3d1a;
+    --text:#f3efe3; --muted:#a3a1b8; --accent:#e2bb5c; --btn:linear-gradient(135deg,#f0cf7a,#c9a13f); --btn-text:#1a1500;
+    --alt:#2a2d4a; --alt-text:#f3efe3; --good:#3ddc97; --good-text:#06261a; --bad:#ff6b6b; --bad-text:#2a0505;
+    --civ-bg:#1c4a39; --civ-fg:#c4f5de; --und-bg:#5e2540; --und-fg:#ffc9de; --mw-bg:#34386a; --mw-fg:#dfe1ff;
+    --shadow:0 6px 24px rgba(0,0,0,.45); color-scheme:dark;
+  }
+  body { transition:background .25s,color .25s; }
+  .theme-btn { width:auto; margin:0; padding:8px 14px; min-height:40px; font-size:.9rem; border-radius:999px;
+               background:var(--card); color:var(--text); border:1px solid var(--line); box-shadow:var(--shadow); cursor:pointer; font-weight:600; }
+
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; min-height:100dvh; background:radial-gradient(circle at top,var(--bg2),var(--bg)); color:var(--text);
+         font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+         padding:max(16px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+         -webkit-tap-highlight-color:transparent; touch-action:manipulation; -webkit-text-size-adjust:100%; }
+  .wrap { max-width:560px; margin:0 auto; }
+  .top { display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; gap:10px; }
+  .top a { color:var(--muted); text-decoration:none; font-size:.9rem; }
+  h1 { margin:0 0 4px; font-size:1.8rem; letter-spacing:-.01em; }
+  h2 { margin:0 0 10px; }
+  .card { background:var(--card); border:1px solid var(--line); box-shadow:var(--shadow); border-radius:18px; padding:22px; margin-bottom:16px; }
+  .muted { color:var(--muted); font-size:.9rem; }
+  label { display:block; margin:14px 0 4px; font-weight:600; }
+  input[type=number], input[type=text] { width:100%; padding:13px; font-size:16px; min-height:48px; border-radius:10px; border:2px solid var(--line);
+         background:var(--inset); color:var(--text); }
+  input:focus { outline:none; border-color:var(--accent); }
+  button { font-size:1.05rem; font-weight:700; padding:16px 18px; min-height:52px; border:0; border-radius:12px; cursor:pointer;
+           background:var(--btn); color:var(--btn-text); width:100%; margin-top:14px; box-shadow:var(--shadow); }
+  button.alt { background:var(--alt); color:var(--alt-text); box-shadow:none; }
+  button.good { background:var(--good); color:var(--good-text); }
+  button.bad { background:var(--bad); color:var(--bad-text); }
+  button:disabled { opacity:.4; cursor:not-allowed; }
+  .row { display:flex; gap:10px; } .row > * { flex:1; }
+  .err { color:var(--bad); margin-top:10px; min-height:1.2em; }
+  .big { font-size:2.4rem; font-weight:800; text-align:center; padding:26px 8px; border-radius:14px; background:var(--inset); border:1px solid var(--line);
+         color:var(--accent); margin:14px 0; word-break:break-word; }
+  .players { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px; }
+  .pl { padding:16px 8px; min-height:56px; overflow-wrap:anywhere; border-radius:12px; background:var(--chip); text-align:center; font-weight:600;
+        border:2px solid transparent; cursor:pointer; color:var(--text); font-size:1rem; margin:0; box-shadow:none; }
+  .pl:hover { border-color:var(--accent); }
+  .pl.dead { opacity:.35; text-decoration:line-through; cursor:default; }
+  .pl.sel { border-color:var(--accent); background:var(--sel); }
+  .tag { display:inline-block; padding:3px 10px; border-radius:20px; font-size:.8rem; font-weight:700; }
+  .t-civ { background:var(--civ-bg); color:var(--civ-fg); } .t-und { background:var(--und-bg); color:var(--und-fg); } .t-mw { background:var(--mw-bg); color:var(--mw-fg); }
+  table { width:100%; border-collapse:collapse; margin-top:8px; } td { padding:8px 4px; border-bottom:1px solid var(--line); }
+  .hidden { display:none; }
+  .stat { display:flex; justify-content:space-between; font-size:.9rem; color:var(--muted); margin-bottom:8px; }
+  @media (max-width:420px){
+    .card{padding:16px} h1{font-size:1.5rem} .big{font-size:1.9rem;padding:20px 8px}
+    .stat{flex-wrap:wrap;gap:4px 12px} .row{flex-direction:column;gap:0}
+  }
+
+  select { width:100%; padding:13px; font-size:16px; min-height:48px; border-radius:10px; border:2px solid var(--line); background:var(--inset); color:var(--text); }
+  .center { text-align:center; }
+  .wrap { max-width:600px; }
+  .seat { display:flex; align-items:center; gap:10px; margin-top:12px; }
+  .seat input[type=text] { flex:1; }
+  .seat .dot { flex:0 0 22px; height:22px; border-radius:50%; }
+  .seat label.cpu { display:flex; align-items:center; gap:6px; margin:0; font-weight:600; white-space:nowrap; }
+  .seat input[type=checkbox] { width:22px; height:22px; accent-color:var(--accent); }
+  .boardcard { padding:10px; }
+  .board { width:100%; height:auto; aspect-ratio:1; display:block; border-radius:12px; }
+  .cell { fill:var(--inset); stroke:var(--line); stroke-width:.05; }
+  .star { fill:var(--muted); opacity:.6; }
+  .tk { transition:transform .17s ease-out; }
+  .tk .hit { fill:transparent; }
+  .tk.mv { cursor:pointer; } .tk.mv .hop { animation:hop .5s infinite alternate ease-in-out; }
+  @keyframes hop { to { transform:translateY(-5px); } }
+  .turn { display:flex; align-items:center; gap:10px; font-weight:800; font-size:1.15rem; padding:4px 4px 10px; }
+  .turn .dot { width:18px; height:18px; border-radius:50%; flex:0 0 18px; }
+  .dicewrap { display:flex; align-items:center; justify-content:center; gap:16px; flex-wrap:wrap; }
+  .dice { width:68px; height:68px; background:#fff; border:4px solid var(--accent); border-radius:16px; display:grid; grid-template-columns:repeat(3,1fr); grid-template-rows:repeat(3,1fr);
+          padding:9px; gap:2px; box-shadow:var(--shadow); }
+  .dice i { border-radius:50%; } .dice i.on { background:#1d2036; }
+  .dice.roll { animation:shake .35s infinite; }
+  @keyframes shake { 0%{transform:rotate(-8deg)} 50%{transform:rotate(8deg) scale(1.05)} 100%{transform:rotate(-8deg)} }
+  #roll { width:auto; margin:0; padding:14px 26px; }
+  #msg { min-height:1.5em; margin:12px 0 0; }
+  .strip { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin:14px 0 4px; }
+  .pchip { border:3px solid var(--line); border-radius:12px; padding:6px 10px; font-size:.85rem; font-weight:600; background:var(--card); display:flex; align-items:center; gap:6px; }
+  .pchip.cur { box-shadow:0 0 0 3px var(--accent); } .pchip.done { opacity:.6; }
+  .pchip .dot { width:12px; height:12px; border-radius:50%; }
+  .score td.num { text-align:right; font-weight:700; } .score td.rank { width:2.2em; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><a href="index.html">← All games</a><span class="muted" id="gameNo"></span><button class="theme-btn" type="button"></button></div>
+  <div id="app"></div>
+</div>
+
+<script>
+/* ===================== constants & geometry ===================== */
+const COLORS = [
+  {name:'Red',    hex:'#e0453a'}, {name:'Green', hex:'#2fa866'},
+  {name:'Yellow', hex:'#f2b705'}, {name:'Blue',  hex:'#2f6fdb'} ];
+const START = [0,13,26,39];                       // track index where each colour enters
+const SAFE  = new Set([0,13,26,39, 8,21,34,47]);  // start squares + star squares
+const SEATS = {2:[0,2], 3:[0,1,2], 4:[0,1,2,3]};  // colours used for N players
+const FINISH = 56;                                // progress: -1 yard, 0..50 track, 51..55 home column, 56 home
+
+const TRACK = [];                                 // the 52 shared squares, clockwise, as [col,row]
+(() => { const a=(x,y)=>TRACK.push([x,y]);
+  for (let x=1;x<=5;x++) a(x,6);   for (let y=5;y>=0;y--) a(6,y);   a(7,0); a(8,0);
+  for (let y=1;y<=5;y++) a(8,y);   for (let x=9;x<=14;x++) a(x,6);  a(14,7); a(14,8);
+  for (let x=13;x>=9;x--) a(x,8);  for (let y=9;y<=14;y++) a(8,y);  a(7,14); a(6,14);
+  for (let y=13;y>=9;y--) a(6,y);  for (let x=5;x>=0;x--) a(x,8);   a(0,7); a(0,6); })();
+
+const rot = (c,x,y) => { for (let k=0;k<c;k++) [x,y]=[15-y,x]; return [x,y]; };   // rotate point 90° clockwise c times
+
+function basePos(c,i,p) {                         // centre of the square a piece sits on (board units)
+  if (p===-1) return rot(c, ...[[2,2],[4,2],[2,4],[4,4]][i]);
+  if (p<=50)  { const [x,y]=TRACK[(START[c]+p)%52]; return [x+.5,y+.5]; }
+  if (p<=55)  return rot(c, (p-50)+.5, 7.5);
+  return rot(c, 6.8, 7.5+[-.5,-.17,.17,.5][i]);
+}
+
+/* ===================== state ===================== */
+let cfg = null, S = null, P = null;
+const app = document.getElementById('app');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const $ = id => document.getElementById(id);
+
+/* ===================== 1. Setup ===================== */
+function showSetup(msg='') {
+  cfg = cfg || {count:4, seats:[0,1,2,3].map(i=>({name:'',cpu:false}))};
+  $('gameNo').textContent = '';
+  app.innerHTML = `<div class="card">
+      <h1>🎲 Ludo</h1>
+      <p class="muted">Roll a 6 to leave the yard, race around the board and get all four pieces home first. Land on an opponent to send them back!</p>
+      <label>Number of players (max 4)</label>
+      <select id="cnt">${[2,3,4].map(n=>`<option value="${n}" ${cfg.count===n?'selected':''}>${n} players</option>`).join('')}</select>
+      <div id="seats"></div>
+      <div class="err" id="err">${esc(msg)}</div>
+      <button id="go">Start game</button></div>
+    <div class="card muted"><b>Rules</b><br>
+      • Roll a <b>6</b> to bring a piece out. A 6 gives another roll (three 6s in a row lose your turn).<br>
+      • Land exactly on an opponent to <b>capture</b> it — it goes back to its yard. Captures give another roll.<br>
+      • Squares with a ⭐ or a coloured start square are <b>safe</b>.<br>
+      • You need the <b>exact</b> roll to reach home. Reaching home gives another roll.<br>
+      • Play continues until only one player is left, so you get full rankings.<br>
+      • Tick 🤖 to let the phone play a seat.</div>`;
+  const drawSeats = () => {
+    const n = +$('cnt').value;
+    $('seats').innerHTML = SEATS[n].map((c,k)=>`<div class="seat"><span class="dot" style="background:${COLORS[c].hex}"></span>
+      <input type="text" maxlength="12" id="nm${k}" placeholder="${COLORS[c].name} player" value="${esc(cfg.seats[k].name)}">
+      <label class="cpu"><input type="checkbox" id="cp${k}" ${cfg.seats[k].cpu?'checked':''}> 🤖</label></div>`).join('');
+  };
+  const save = () => { const n=+$('cnt').value; cfg.count=n;
+    SEATS[n].forEach((c,k)=>{ const e=$('nm'+k); if(e){ cfg.seats[k].name=e.value.trim(); cfg.seats[k].cpu=$('cp'+k).checked; } }); };
+  drawSeats();
+  $('cnt').onchange = () => { drawSeats(); };
+  $('go').onclick = () => { save();
+    if (SEATS[cfg.count].every((c,k)=>cfg.seats[k].cpu)) return showSetup('At least one seat must be a human player.');
+    startGame(); };
+}
+
+/* ===================== 2. Game ===================== */
+function startGame() {
+  const colors = SEATS[cfg.count];
+  P = {}; colors.forEach(c => P[c] = [-1,-1,-1,-1]);
+  S = { players: colors.map((c,k)=>({c, name: cfg.seats[k].name || `${COLORS[c].name}`, cpu: cfg.seats[k].cpu, done:false, rank:0})),
+        cur:0, phase:'roll', dice:0, sixes:0, moves:[], ranked:0, over:false };
+  renderGame();
+  beginRoll();
+}
+const cur = () => S.players[S.cur];
+
+function boardSVG() {
+  let s = `<rect width="15" height="15" rx=".4" style="fill:var(--card)"/>`;
+  const active = new Set(S.players.map(p=>p.c));
+  for (let c=0;c<4;c++) {                                           // yards
+    const x0=[0,9,9,0][c], y0=[0,0,9,9][c], op = active.has(c)?1:.25;
+    s += `<g opacity="${op}"><rect x="${x0}" y="${y0}" width="6" height="6" fill="${COLORS[c].hex}"/>
+      <rect x="${x0+1}" y="${y0+1}" width="4" height="4" rx=".5" style="fill:var(--card)"/>`;
+    [[2,2],[4,2],[2,4],[4,4]].forEach(([a,b])=>{ const [x,y]=rot(c,a,b); s+=`<circle cx="${x}" cy="${y}" r=".45" fill="${COLORS[c].hex}" opacity=".35"/>`; });
+    s += `</g>`;
+  }
+  TRACK.forEach(([x,y],idx) => {                                    // shared track
+    const st = START.indexOf(idx);
+    s += `<rect class="cell" x="${x}" y="${y}" width="1" height="1" ${st>=0?`style="fill:${COLORS[st].hex}"`:''}/>`;
+    if (SAFE.has(idx) && st<0) s += starPoly(x+.5,y+.5,.32);
+  });
+  for (let c=0;c<4;c++) for (let k=1;k<=5;k++) {                    // home columns
+    const [cx,cy]=rot(c,k+.5,7.5);
+    s += `<rect class="cell" x="${cx-.5}" y="${cy-.5}" width="1" height="1" style="fill:${COLORS[c].hex};opacity:${active.has(c)?.85:.3}"/>`;
+  }
+  for (let c=0;c<4;c++) {                                           // centre triangles
+    const pts = [[6,6],[6,9],[7.5,7.5]].map(([a,b])=>rot(c,a,b)).map(p=>p.join(',')).join(' ');
+    s += `<polygon points="${pts}" fill="${COLORS[c].hex}" opacity="${active.has(c)?1:.3}" stroke="var(--card)" stroke-width=".05"/>`;
+  }
+  S.players.forEach(pl => { for (let i=0;i<4;i++) s += `<g class="tk" id="tk-${pl.c}-${i}">
+      <g class="hop"><g transform="translate(-12,-22)"><circle class="hit" cx="12" cy="11" r="15"/>
+      <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z" fill="${COLORS[pl.c].hex}" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/>
+      <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z" fill="none" stroke="rgba(0,0,0,.35)" stroke-width=".6"/>
+      <circle cx="12" cy="9" r="3.3" fill="#fff"/></g></g></g>`; });
+  return s;
+}
+function starPoly(cx,cy,r) {
+  let pts=[]; for (let k=0;k<10;k++){ const a=-Math.PI/2+k*Math.PI/5, rr=k%2?r*.42:r; pts.push((cx+rr*Math.cos(a)).toFixed(3)+','+(cy+rr*Math.sin(a)).toFixed(3)); }
+  return `<polygon class="star" points="${pts.join(' ')}"/>`;
+}
+
+function renderGame() {
+  app.innerHTML = `
+    <div class="card boardcard"><div class="turn" id="turn"></div>
+      <svg id="bd" class="board" viewBox="0 0 15 15">${boardSVG()}</svg></div>
+    <div class="card center">
+      <div class="dicewrap"><div class="dice" id="dice"></div><button id="roll">🎲 Roll</button></div>
+      <p class="muted" id="msg"></p>
+      <div class="strip" id="strip"></div></div>
+    <button class="alt" id="quit">Quit game</button>`;
+  setDice(0);
+  $('roll').onclick = () => { if (S.phase==='roll' && !cur().cpu) rollDice(); };
+  $('dice').onclick = $('roll').onclick;
+  $('quit').onclick = () => { if (confirm('Quit this game?')) { S = null; showSetup(); } };
+  S.players.forEach(pl => [0,1,2,3].forEach(i => $(`tk-${pl.c}-${i}`).onclick = () => { if (S.phase==='move' && !cur().cpu && S.moves.includes(i) && pl.c===cur().c) doMove(i); }));
+  updateTokens(); updateHeader();
+}
+
+function setDice(v) {
+  const pips = {0:[],1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]}[v];
+  $('dice').innerHTML = [...Array(9).keys()].map(k=>`<i class="${pips.includes(k)?'on':''}"></i>`).join('');
+}
+const msg = t => { if (S) $('msg').textContent = t; };
+
+function updateHeader() {
+  const pl = cur();
+  $('turn').innerHTML = S.over ? '🏁 Game over' : `<span class="dot" style="background:${COLORS[pl.c].hex}"></span>${esc(pl.name)}${pl.cpu?' 🤖':''}'s turn`;
+  $('gameNo').textContent = S.over ? '' : COLORS[pl.c].name;
+  $('roll').disabled = S.over || S.phase!=='roll' || pl.cpu;
+  $('strip').innerHTML = S.players.map((p,k)=>`<div class="pchip ${k===S.cur&&!S.over?'cur':''} ${p.done?'done':''}" style="border-color:${COLORS[p.c].hex}">
+      <span class="dot" style="background:${COLORS[p.c].hex}"></span>${esc(p.name)}${p.cpu?' 🤖':''} <b>${P[p.c].filter(x=>x===FINISH).length}/4</b>${p.done?' '+['','🥇','🥈','🥉','4️⃣'][p.rank]:''}</div>`).join('');
+}
+
+function updateTokens() {
+  const groups = {};
+  S.players.forEach(pl => P[pl.c].forEach((p,i) => {
+    const [x,y] = basePos(pl.c,i,p), key = (p>=0&&p<FINISH) ? x+','+y : null;
+    if (key) (groups[key] = groups[key] || []).push(`${pl.c}-${i}`);
+  }));
+  S.players.forEach(pl => P[pl.c].forEach((p,i) => {
+    let [x,y] = basePos(pl.c,i,p), sc = .05, ty = y + .42;
+    if (p===FINISH) { sc = .033; ty = y + .2; }
+    else if (p>=0) { const g = groups[x+','+y]; if (g.length>1) { sc = .04; x += (g.indexOf(`${pl.c}-${i}`) - (g.length-1)/2) * .27; } }
+    const el = $(`tk-${pl.c}-${i}`);
+    el.style.transform = `translate(${x}px,${ty}px) scale(${sc})`;
+    el.classList.toggle('mv', S.phase==='move' && !cur().cpu && pl.c===cur().c && S.moves.includes(i));
+  }));
+}
+
+/* ===================== 3. Turn logic ===================== */
+function legal(c,r) {
+  const res = []; P[c].forEach((p,i) => { if (p===-1) { if (r===6) res.push(i); } else if (p<FINISH && p+r<=FINISH) res.push(i); }); return res;
+}
+const trackIdx = (c,p) => (START[c]+p)%52;
+
+function beginRoll() {
+  const g = S; S.phase='roll'; updateHeader(); updateTokens();
+  msg(cur().cpu ? 'Thinking…' : (S.sixes? 'You rolled a 6 – roll again!' : 'Tap the dice to roll'));
+  if (cur().cpu) setTimeout(() => { if (S===g) rollDice(); }, 800);
+}
+
+function rollDice() {
+  const g = S; S.phase='rolling'; updateHeader();
+  $('dice').classList.add('roll'); let n=0;
+  const iv = setInterval(() => { if (S!==g) return clearInterval(iv); setDice(1+Math.floor(Math.random()*6));
+    if (++n>=7) { clearInterval(iv); $('dice').classList.remove('roll'); const r=1+Math.floor(Math.random()*6); setDice(r); S.dice=r; afterRoll(r); } }, 70);
+}
+
+function afterRoll(r) {
+  const g = S, pl = cur();
+  S.sixes = r===6 ? S.sixes+1 : 0;
+  if (S.sixes>=3) { msg(`${pl.name} rolled three 6s in a row – turn lost!`); S.sixes=0; return setTimeout(() => { if (S===g) nextTurn(false); }, 1500); }
+  const moves = legal(pl.c, r);
+  if (!moves.length) { msg(`${pl.name} rolled ${r} – no move possible.`); return setTimeout(() => { if (S===g) nextTurn(r===6); }, 1200); }
+  S.moves = moves;
+  const distinct = [...new Map(moves.map(i=>[P[pl.c][i],i])).values()];   // pieces at same progress are interchangeable
+  if (pl.cpu)               { msg(`${pl.name} rolled ${r}`); return setTimeout(() => { if (S===g) doMove(cpuPick(pl.c,r,distinct)); }, 900); }
+  if (distinct.length===1)  { msg(`Rolled ${r}`); return setTimeout(() => { if (S===g) doMove(distinct[0]); }, 500); }
+  S.moves = distinct; S.phase='move'; msg(`Rolled ${r} – tap a piece to move`); updateHeader(); updateTokens();
+}
+
+function captureAt(c,np) {                       // opponents that would be hit if c lands on progress np
+  if (np>50) return []; const t = trackIdx(c,np); if (SAFE.has(t)) return [];
+  const hit = [];
+  S.players.forEach(o => { if (o.c!==c) P[o.c].forEach((q,j) => { if (q>=0 && q<=50 && trackIdx(o.c,q)===t) hit.push([o,j]); }); });
+  return hit;
+}
+function threatened(c,p) {                       // could an opponent hit a piece of colour c standing at progress p?
+  if (p<0||p>50) return false; const t = trackIdx(c,p); if (SAFE.has(t)) return false;
+  return S.players.some(o => o.c!==c && P[o.c].some(q => q>=0 && q<=50 && ((t - trackIdx(o.c,q)+52)%52) >=1 && ((t - trackIdx(o.c,q)+52)%52) <=6));
+}
+function cpuPick(c,r,opts) {
+  let best=opts[0], bs=-1e9;
+  opts.forEach(i => { const p=P[c][i], np = p===-1?0:p+r; let s = np*.3 + Math.random()*2;
+    if (np===FINISH) s+=100; if (p===-1) s+=45;
+    const caps = captureAt(c,np); if (caps.length) s += 70 + caps.reduce((a,[o,j])=>a+P[o.c][j],0)*.3;
+    if (np<=50 && SAFE.has(trackIdx(c,np))) s+=15; else if (np<=50 && threatened(c,np)) s-=22;
+    if (np>50) s+=18; if (threatened(c,p)) s+=28;
+    if (s>bs) { bs=s; best=i; } });
+  return best;
+}
+
+async function doMove(i) {
+  const g = S, pl = cur(), c = pl.c, r = S.dice;
+  S.phase='anim'; S.moves=[]; updateHeader(); updateTokens();
+  const el = $(`tk-${c}-${i}`); $('bd').appendChild(el);
+  if (P[c][i]===-1) { P[c][i]=0; updateTokens(); await sleep(380); }
+  else for (let k=0;k<r;k++) { P[c][i]++; updateTokens(); await sleep(190); if (S!==g) return; }
+  if (S!==g) return;
+  let extra = r===6, note = '';
+  const caps = captureAt(c, P[c][i]);
+  if (caps.length) { caps.forEach(([o,j]) => P[o.c][j] = -1); extra = true; navigator.vibrate?.(120);
+    note = `💥 ${pl.name} captured ${caps.map(([o])=>o.name).join(' & ')}!`; updateTokens(); await sleep(450); if (S!==g) return; }
+  if (P[c][i]===FINISH) { extra = true; note = `🏠 ${pl.name} got a piece home!`; }
+  if (P[c].every(p=>p===FINISH)) {
+    pl.done = true; pl.rank = ++S.ranked; note = `🎉 ${pl.name} finished in place #${pl.rank}!`; extra = false;
+    const left = S.players.filter(p=>!p.done);
+    if (left.length<=1) { if (left[0]) { left[0].done=true; left[0].rank=++S.ranked; } return endGame(); }
+  }
+  if (note) msg(note);
+  updateHeader();
+  setTimeout(() => { if (S===g) nextTurn(extra); }, note ? 1100 : 350);
+}
+
+function nextTurn(extra) {
+  if (!(extra && !cur().done)) {
+    S.sixes = 0;
+    do { S.cur = (S.cur+1) % S.players.length; } while (cur().done);
+  }
+  beginRoll();
+}
+
+/* ===================== 4. End ===================== */
+function endGame() {
+  S.over = true; S.phase='over'; updateTokens(); updateHeader();
+  const order = [...S.players].sort((a,b)=>a.rank-b.rank), medal=['','🥇','🥈','🥉','4️⃣'];
+  const win = order[0];
+  setTimeout(() => {
+    app.innerHTML = `<div class="card center"><h1>🏆 ${esc(win.name)} wins!</h1>
+        <p class="muted">${COLORS[win.c].name} got all four pieces home first.</p></div>
+      <div class="card"><h2>Final standings</h2><table class="score">
+        ${order.map(p=>`<tr><td class="rank">${medal[p.rank]}</td><td><span class="dot" style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${COLORS[p.c].hex};margin-right:6px"></span>${esc(p.name)}${p.cpu?' 🤖':''}</td></tr>`).join('')}</table></div>
+      <button id="again">Play again (same players)</button><button class="alt" id="cfg">Change players</button>`;
+    $('again').onclick = startGame; $('cfg').onclick = () => showSetup(); $('gameNo').textContent='';
+  }, 1500);
+}
+
+
+
+
+
+
+  function setThemeLabel(b){ const d=document.documentElement.dataset.theme==='dark'; b.textContent = d ? '☀️ Light' : '🌙 Dark'; b.setAttribute('aria-label', d?'Switch to light mode':'Switch to dark mode'); }
+  document.querySelectorAll('.theme-btn').forEach(b => { setThemeLabel(b); b.onclick = () => {
+    const n = document.documentElement.dataset.theme==='dark' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = n; localStorage.setItem('pg-theme', n); setThemeLabel(b); }; });
+
+showSetup();
+</script>
+</body>
+</html>
