@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Heads Up – Party Games</title>
+<script>document.documentElement.dataset.theme = localStorage.getItem('pg-theme') || 'light';</script>
+<style>
+  :root, [data-theme="light"] {
+    --bg:#f7f3ea; --bg2:#fffdf8; --card:#ffffff; --inset:#f3eee2; --line:#e4dccb; --chip:#f3eee2; --sel:#efe0b8;
+    --text:#1d2036; --muted:#6c6a7c; --accent:#b08a2e; --btn:linear-gradient(135deg,#2a3166,#161b3d); --btn-text:#f5e6b8;
+    --alt:#ece5d3; --alt-text:#1d2036; --good:#2f9e6e; --good-text:#fff; --bad:#c0392b; --bad-text:#fff;
+    --civ-bg:#d9f0e4; --civ-fg:#14573a; --und-bg:#f6dbe4; --und-fg:#7d2447; --mw-bg:#dfe1f5; --mw-fg:#2a3166;
+    --shadow:0 6px 24px rgba(60,45,10,.10); color-scheme:light;
+  }
+  [data-theme="dark"] {
+    --bg:#0c0d17; --bg2:#1b1d33; --card:#171829; --inset:#0f1020; --line:#2c2f4a; --chip:#222540; --sel:#4a3d1a;
+    --text:#f3efe3; --muted:#a3a1b8; --accent:#e2bb5c; --btn:linear-gradient(135deg,#f0cf7a,#c9a13f); --btn-text:#1a1500;
+    --alt:#2a2d4a; --alt-text:#f3efe3; --good:#3ddc97; --good-text:#06261a; --bad:#ff6b6b; --bad-text:#2a0505;
+    --civ-bg:#1c4a39; --civ-fg:#c4f5de; --und-bg:#5e2540; --und-fg:#ffc9de; --mw-bg:#34386a; --mw-fg:#dfe1ff;
+    --shadow:0 6px 24px rgba(0,0,0,.45); color-scheme:dark;
+  }
+  body { transition:background .25s,color .25s; }
+  .theme-btn { width:auto; margin:0; padding:8px 14px; min-height:40px; font-size:.9rem; border-radius:999px;
+               background:var(--card); color:var(--text); border:1px solid var(--line); box-shadow:var(--shadow); cursor:pointer; font-weight:600; }
+
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; min-height:100dvh; background:radial-gradient(circle at top,var(--bg2),var(--bg)); color:var(--text);
+         font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+         padding:max(16px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+         -webkit-tap-highlight-color:transparent; touch-action:manipulation; -webkit-text-size-adjust:100%; }
+  .wrap { max-width:560px; margin:0 auto; }
+  .top { display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; gap:10px; }
+  .top a { color:var(--muted); text-decoration:none; font-size:.9rem; }
+  h1 { margin:0 0 4px; font-size:1.8rem; letter-spacing:-.01em; }
+  h2 { margin:0 0 10px; }
+  .card { background:var(--card); border:1px solid var(--line); box-shadow:var(--shadow); border-radius:18px; padding:22px; margin-bottom:16px; }
+  .muted { color:var(--muted); font-size:.9rem; }
+  label { display:block; margin:14px 0 4px; font-weight:600; }
+  input[type=number], input[type=text] { width:100%; padding:13px; font-size:16px; min-height:48px; border-radius:10px; border:2px solid var(--line);
+         background:var(--inset); color:var(--text); }
+  input:focus { outline:none; border-color:var(--accent); }
+  button { font-size:1.05rem; font-weight:700; padding:16px 18px; min-height:52px; border:0; border-radius:12px; cursor:pointer;
+           background:var(--btn); color:var(--btn-text); width:100%; margin-top:14px; box-shadow:var(--shadow); }
+  button.alt { background:var(--alt); color:var(--alt-text); box-shadow:none; }
+  button.good { background:var(--good); color:var(--good-text); }
+  button.bad { background:var(--bad); color:var(--bad-text); }
+  button:disabled { opacity:.4; cursor:not-allowed; }
+  .row { display:flex; gap:10px; } .row > * { flex:1; }
+  .err { color:var(--bad); margin-top:10px; min-height:1.2em; }
+  .big { font-size:2.4rem; font-weight:800; text-align:center; padding:26px 8px; border-radius:14px; background:var(--inset); border:1px solid var(--line);
+         color:var(--accent); margin:14px 0; word-break:break-word; }
+  .players { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px; }
+  .pl { padding:16px 8px; min-height:56px; overflow-wrap:anywhere; border-radius:12px; background:var(--chip); text-align:center; font-weight:600;
+        border:2px solid transparent; cursor:pointer; color:var(--text); font-size:1rem; margin:0; box-shadow:none; }
+  .pl:hover { border-color:var(--accent); }
+  .pl.dead { opacity:.35; text-decoration:line-through; cursor:default; }
+  .pl.sel { border-color:var(--accent); background:var(--sel); }
+  .tag { display:inline-block; padding:3px 10px; border-radius:20px; font-size:.8rem; font-weight:700; }
+  .t-civ { background:var(--civ-bg); color:var(--civ-fg); } .t-und { background:var(--und-bg); color:var(--und-fg); } .t-mw { background:var(--mw-bg); color:var(--mw-fg); }
+  table { width:100%; border-collapse:collapse; margin-top:8px; } td { padding:8px 4px; border-bottom:1px solid var(--line); }
+  .hidden { display:none; }
+  .stat { display:flex; justify-content:space-between; font-size:.9rem; color:var(--muted); margin-bottom:8px; }
+  @media (max-width:420px){
+    .card{padding:16px} h1{font-size:1.5rem} .big{font-size:1.9rem;padding:20px 8px}
+    .stat{flex-wrap:wrap;gap:4px 12px} .row{flex-direction:column;gap:0}
+  }
+
+  select { width:100%; padding:13px; font-size:16px; min-height:48px; border-radius:10px; border:2px solid var(--line); background:var(--inset); color:var(--text); }
+  .center { text-align:center; }
+  .info { background:var(--inset); border:1px solid var(--line); border-radius:12px; padding:12px 14px; margin:12px 0; text-align:left; }
+  .score td.num { text-align:right; font-variant-numeric:tabular-nums; font-weight:700; }
+  .score td.rank { width:2.2em; }
+  .plus { color:var(--good); } .zero { color:var(--muted); font-weight:500 !important; }
+  .wl { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
+  .chip { padding:5px 11px; border-radius:20px; font-size:.9rem; font-weight:600; }
+  .chip.c { background:var(--civ-bg); color:var(--civ-fg); } .chip.p { background:var(--chip); color:var(--muted); text-decoration:line-through; }
+  /* full-screen play view */
+  .fs { position:fixed; inset:0; z-index:50; display:flex; flex-direction:column; gap:8px;
+        padding:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));
+        background:radial-gradient(circle at top,var(--bg2),var(--bg)); color:var(--text); transition:background .12s; user-select:none; -webkit-user-select:none; }
+  .fs.ok { background:var(--good); color:var(--good-text); } .fs.skip { background:#e8892b; color:#2a1500; }
+  .hud { display:flex; justify-content:space-between; align-items:center; font-weight:800; font-size:clamp(1.2rem,6vmin,2.4rem); font-variant-numeric:tabular-nums; }
+  .hud .low { color:var(--bad); } .fs.ok .hud .low, .fs.skip .hud .low { color:inherit; }
+  .hud small { font-size:.9rem; font-weight:600; opacity:.7; }
+  .stage { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:10px; min-height:0; }
+  .word { font-size:clamp(2.2rem,13vmin,6.5rem); font-weight:800; line-height:1.1; overflow-wrap:anywhere; }
+  .sub { font-size:clamp(.9rem,3.2vmin,1.2rem); opacity:.75; }
+  .ctl { display:flex; gap:10px; } .ctl button { margin:0; min-height:48px; padding:10px; font-size:1rem; box-shadow:none; }
+  .ctl .quit { flex:0 0 auto; width:auto; padding:10px 16px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><a href="index.html">← All games</a><span class="muted" id="gameNo"></span><button class="theme-btn" type="button"></button></div>
+  <div id="app"></div>
+</div>
+
+<script>
+const DECKS = {
+  animals:{label:'🐘 Animals', words:['Elephant','Giraffe','Penguin','Kangaroo','Peacock','Crocodile','Dolphin','Monkey','Camel','Octopus','Tiger','Panda','Owl','Snake','Horse','Rabbit','Whale','Butterfly','Squirrel','Parrot','Zebra','Hippo','Cheetah','Bat','Turtle','Lion','Bear','Frog','Shark','Flamingo','Rhino','Dog','Cow','Crab','Eagle','Donkey','Sloth','Cockroach','Ant','Gorilla']},
+  movies:{label:'🎬 Movies', words:['Titanic','Avatar','Sholay','3 Idiots','Dangal','Baahubali','Lagaan','Frozen','The Lion King','Harry Potter','Inception','Jurassic Park','Spider-Man','Avengers','Toy Story','Finding Nemo','Shrek','Gladiator','Joker','Batman','Iron Man','Kung Fu Panda','Dilwale Dulhania Le Jayenge','Dhoom','Don','PK','Zindagi Na Milegi Dobara','KGF','RRR','Pushpa','The Matrix','Star Wars','Minions','Moana','Aladdin','Up','Ratatouille','Interstellar','Home Alone','Kabhi Khushi Kabhie Gham']},
+  food:{label:'🍕 Food & Drinks', words:['Pizza','Biryani','Samosa','Ice Cream','Pani Puri','Burger','Noodles','Chocolate','Dosa','Popcorn','Sushi','Pasta','Gulab Jamun','Pancakes','French Fries','Sandwich','Butter Chicken','Coffee','Mango','Watermelon','Paneer','Jalebi','Momos','Maggi','Cake','Lassi','Banana','Chai','Cheese','Egg','Rasmalai','Chole Bhature','Tacos','Donut','Salad','Soup','Lemonade','Cupcake','Idli','Vada Pav']},
+  celebs:{label:'⭐ Famous People', words:['Shah Rukh Khan','Salman Khan','Amitabh Bachchan','Virat Kohli','MS Dhoni','Sachin Tendulkar','Priyanka Chopra','Deepika Padukone','Alia Bhatt','Ranveer Singh','Rajinikanth','Elon Musk','Taylor Swift','Cristiano Ronaldo','Lionel Messi','Michael Jackson','Albert Einstein','Beyoncé','Mr. Bean','Charlie Chaplin','A. R. Rahman','Neeraj Chopra','Usain Bolt','Bill Gates','Mark Zuckerberg','Spider-Man','Mahatma Gandhi','Captain Jack Sparrow','Mickey Mouse','Santa Claus','Doraemon','Chhota Bheem','Shakira','Akshay Kumar','Kapil Sharma','Rohit Sharma','Hrithik Roshan','Sunny Leone','Tom Cruise','Dwayne Johnson']},
+  actions:{label:'🤸 Actions', words:['Swimming','Dancing','Sleeping','Cooking','Brushing teeth','Playing cricket','Driving','Singing','Cycling','Shopping','Laughing','Crying','Painting','Taking a selfie','Texting','Praying','Fishing','Boxing','Running','Sneezing','Reading','Typing','Climbing','Skydiving','Washing clothes','Yoga','Eating spicy food','Waiting for a bus','Playing guitar','Flying a kite','Playing carrom','Bathing','Cutting hair','Riding a bike','Jumping rope','Mopping the floor','Taking a nap','Surfing','Clapping','Ironing clothes']},
+  places:{label:'🌍 Places', words:['Taj Mahal','Eiffel Tower','Goa','Paris','Dubai','Statue of Liberty','Great Wall of China','Mount Everest','Hospital','Airport','Railway Station','Cinema Hall','School','Zoo','Beach','Temple','Wedding Hall','Gym','Library','Supermarket','Red Fort','Kerala','Himalayas','Egypt','Japan','Disneyland','Swimming Pool','Petrol Pump','Mumbai','Delhi','London','Amazon Forest','Desert','Moon','Haunted House','Hotel','Bank','Farm','Playground','Police Station']},
+  objects:{label:'🔦 Everyday Objects', words:['Umbrella','Toothbrush','Mirror','Remote Control','Scissors','Pillow','Charger','Spectacles','Wallet','Helmet','Candle','Clock','Mobile Phone','Backpack','Fan','Hammer','Soap','Camera','Headphones','Key','Bucket','Broom','Ladder','Balloon','Guitar','Telescope','Wheelchair','Mosquito Net','Iron','Refrigerator','Toaster','Passport','Sunglasses','Notebook','Calculator','Torch','Lighter','Cricket Bat','Slippers','Sewing Needle']}
+};
+const DEFAULT_SECS = 120;
+
+let H = null, ctx = null;           // game state, audio context
+let play = null;                    // current play session
+const app = document.getElementById('app');
+const shuffle = a => { a=a.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = s => `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
+
+function beep(freq=660, dur=.15) {
+  try { ctx = ctx || new (window.AudioContext||window.webkitAudioContext)();
+    const o=ctx.createOscillator(), g=ctx.createGain(); o.frequency.value=freq; o.connect(g); g.connect(ctx.destination);
+    g.gain.setValueAtTime(.25,ctx.currentTime); g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+dur); o.start(); o.stop(ctx.currentTime+dur);
+  } catch(e){}
+}
+
+/* ---------- 1. Setup ---------- */
+function showSetup(msg='') {
+  const c = H?.cfg || {n:4, secs:DEFAULT_SECS, rounds:1, deck:'mix'};
+  document.getElementById('gameNo').textContent = '';
+  const deckOpts = `<option value="mix" ${c.deck==='mix'?'selected':''}>🎲 Mix of everything</option>` +
+    Object.entries(DECKS).map(([k,d])=>`<option value="${k}" ${c.deck===k?'selected':''}>${d.label}</option>`).join('');
+  app.innerHTML = `
+    <div class="card">
+      <h1>📱 Heads Up</h1>
+      <p class="muted">One player holds the phone on their forehead. Everyone else gives hints — without saying the word! Guess as many as you can before time runs out.</p>
+      <label>Players (2–10)</label><input type="number" id="n" min="2" max="10" value="${c.n}">
+      <label>Time per turn</label>
+      <select id="s">${[60,90,120,150,180].map(v=>`<option value="${v}" ${c.secs===v?'selected':''}>${fmt(v)}${v===DEFAULT_SECS?' (classic)':''}</option>`).join('')}</select>
+      <label>Rounds (turns each player gets)</label><input type="number" id="r" min="1" max="10" value="${c.rounds}">
+      <label>Category</label><select id="d">${deckOpts}</select>
+      <div class="err" id="err">${esc(msg)}</div>
+      <button id="go">Next: enter names</button>
+    </div>
+    <div class="card muted"><b>How to play</b><br>
+      • Hold the phone <b>sideways on your forehead</b>, screen facing your friends.<br>
+      • Got it right? <b>Tilt the phone down</b> ⬇️ — next word, +1 point.<br>
+      • Want to skip? <b>Tilt it up</b> ⬆️ — next word, no point.<br>
+      • No tilt sensor? Use the ✓ / ✗ buttons at the bottom.<br>
+      • Tilt controls need a phone, and the page must be opened over https (GitHub Pages is fine).</div>`;
+  document.getElementById('go').onclick = () => {
+    const n=+document.getElementById('n').value, secs=+document.getElementById('s').value, r=+document.getElementById('r').value, deck=document.getElementById('d').value;
+    H = { cfg:{n:isNaN(n)?4:n, secs, rounds:isNaN(r)?1:r, deck}, names:H?.names };
+    if (!Number.isInteger(n)||!Number.isInteger(r)) return showSetup('Use whole numbers.');
+    if (n<2||n>10) return showSetup('Players must be between 2 and 10.');
+    if (r<1||r>10) return showSetup('Rounds must be between 1 and 10.');
+    showNames();
+  };
+}
+
+function showNames() {
+  const {n} = H.cfg, prev = H.names || [];
+  let inputs = '';
+  for (let i=0;i<n;i++) inputs += `<label>Player ${i+1}</label><input type="text" class="nm" maxlength="14" value="${esc(prev[i]||'')}" placeholder="Player ${i+1}">`;
+  app.innerHTML = `<div class="card"><h2>Who's playing?</h2><p class="muted">Names are optional.</p>${inputs}
+    <button id="start">Start game</button><button class="alt" id="back">Back</button></div>`;
+  document.getElementById('back').onclick = () => showSetup();
+  document.getElementById('start').onclick = () => newGame([...document.querySelectorAll('.nm')].map((e,i)=>e.value.trim()||`Player ${i+1}`));
+}
+
+function newGame(names) {
+  const keys = H.cfg.deck==='mix' ? Object.keys(DECKS) : [H.cfg.deck];
+  H = { cfg:H.cfg, names, scores:names.map(()=>0), turn:0, totalTurns:names.length*H.cfg.rounds,
+        pool:[], keys };
+  showIntro();
+}
+function nextWord() {
+  if (!H.pool.length) H.pool = shuffle(H.keys.flatMap(k=>DECKS[k].words));
+  return H.pool.pop();
+}
+
+/* ---------- 2. Turn intro ---------- */
+function showIntro() {
+  const pi = H.turn % H.names.length, name = H.names[pi];
+  document.getElementById('gameNo').textContent = `Turn ${H.turn+1} of ${H.totalTurns}`;
+  app.innerHTML = `<div class="card center">
+    <p class="muted">${H.cfg.deck==='mix'?'🎲 Mixed':DECKS[H.cfg.deck].label} · ${fmt(H.cfg.secs)}</p>
+    <h2>You're up!</h2><div class="big">${esc(name)}</div>
+    <div class="info">📱 Hold the phone <b>sideways</b> on your forehead.<br>⬇️ Tilt down = <b>correct</b><br>⬆️ Tilt up = <b>pass</b><br>🗣️ Friends: give hints, but never say the word!</div>
+    <button id="go">I'm ready – start!</button>
+    <button class="alt" id="stop">End game</button></div>`;
+  document.getElementById('go').onclick = () => beginTurn(pi);
+  document.getElementById('stop').onclick = () => showFinal();
+}
+
+/* ---------- 3. Play ---------- */
+async function beginTurn(pi) {
+  // must run inside the click: motion permission (iOS), audio, fullscreen
+  try { ctx = ctx || new (window.AudioContext||window.webkitAudioContext)(); ctx.resume?.(); } catch(e){}
+  try { if (typeof DeviceOrientationEvent!=='undefined' && typeof DeviceOrientationEvent.requestPermission==='function') await DeviceOrientationEvent.requestPermission(); } catch(e){}
+  const el = document.createElement('div'); el.className='fs'; el.id='play';
+  el.innerHTML = `<div class="hud"><span id="pt">${fmt(H.cfg.secs)}</span><span id="pn" class="sub"></span><span id="ps">0 ✓</span></div>
+    <div class="stage"><div class="word" id="pw"></div><div class="sub" id="psub"></div></div>
+    <div class="ctl"><button class="alt quit" id="pq">✕</button><button class="alt" id="pp">✗ Pass</button><button class="good" id="pc">✓ Correct</button></div>`;
+  document.body.append(el);
+  try { el.requestFullscreen?.().catch(()=>{}); screen.orientation?.lock?.('landscape').catch(()=>{}); } catch(e){}
+  let wake = null; try { wake = await navigator.wakeLock?.request('screen'); } catch(e){}
+
+  play = { pi, el, correct:[], passed:[], phase:'count', locked:true, unlockAt:0, seen:false, endAt:0, timer:null, word:null, wake };
+  window.addEventListener('deviceorientation', onOrient);
+  const $ = id => el.querySelector('#'+id);
+  $('pp').onclick = () => act('pass'); $('pc').onclick = () => act('correct');
+  $('pq').onclick = () => { if (confirm('Quit this turn? Points from it will be lost.')) finishPlay(true); };
+  $('pn').textContent = H.names[pi];
+
+  // 5-4-3-2-1 countdown: time to get the phone onto your forehead
+  let c = 5; $('pw').textContent = c; $('psub').textContent = 'Place the phone on your forehead';
+  play.timer = setInterval(() => { c--; if (c>0) { $('pw').textContent=c; beep(440,.08); } else { clearInterval(play.timer); startClock(); } }, 1000);
+}
+
+function startClock() {
+  const $ = id => play.el.querySelector('#'+id);
+  play.phase = 'play'; play.locked = true; play.unlockAt = 0;      // wait until phone is level before the first tilt counts
+  beep(880,.25);
+  showWord();
+  $('psub').textContent = '⬇️ correct · ⬆️ pass';
+  play.endAt = Date.now() + H.cfg.secs*1000;
+  play.timer = setInterval(() => {
+    const left = Math.max(0, Math.ceil((play.endAt-Date.now())/1000));
+    const t = $('pt'); t.textContent = fmt(left); t.classList.toggle('low', left<=10);
+    if (left===5 || left===4 || left===3 || left===2 || left===1) beep(520,.07);
+    if (!play.seen && H.cfg.secs-left>=3 && !play.warned) { play.warned=true; $('psub').textContent = 'Tilt not detected – use the buttons below'; }
+    if (left<=0) finishPlay(false);
+  }, 200);
+}
+
+function showWord() {
+  play.word = nextWord();
+  play.el.querySelector('#pw').textContent = play.word;
+}
+
+function onOrient(e) {
+  if (!play || e.beta==null || e.gamma==null) return;
+  play.seen = true;
+  // v = how much the screen faces up: +1 ceiling, 0 vertical (forehead), -1 floor
+  const v = Math.cos(e.beta*Math.PI/180) * Math.cos(e.gamma*Math.PI/180);
+  if (play.locked) { if (Math.abs(v) < .3 && Date.now() >= play.unlockAt) play.locked = false; return; }
+  if (play.phase !== 'play') return;
+  if (v <= -.55) act('correct'); else if (v >= .55) act('pass');
+}
+
+function act(kind) {
+  if (!play || play.phase!=='play' || play.flash) return;
+  play.flash = true; play.locked = true; play.unlockAt = Date.now() + 900;
+  const el = play.el, w = el.querySelector('#pw');
+  if (kind==='correct') { play.correct.push(play.word); el.querySelector('#ps').textContent = play.correct.length+' ✓'; beep(880,.15); navigator.vibrate?.(80); }
+  else { play.passed.push(play.word); beep(300,.15); navigator.vibrate?.(40); }
+  el.classList.add(kind==='correct'?'ok':'skip');
+  w.textContent = kind==='correct' ? '✓ Correct!' : 'Pass ➜';
+  setTimeout(() => { if (!play || play.phase!=='play') return; el.classList.remove('ok','skip'); showWord(); play.flash = false; }, 700);
+}
+
+function finishPlay(quit) {
+  const p = play; play = null;
+  clearInterval(p.timer); window.removeEventListener('deviceorientation', onOrient);
+  try { p.wake?.release(); } catch(e){}
+  try { if (document.fullscreenElement) document.exitFullscreen(); screen.orientation?.unlock?.(); } catch(e){}
+  p.el.remove();
+  if (quit) return showIntro();
+  // the word on screen when time ran out is not counted
+  beep(300,.5); navigator.vibrate?.([300,150,300]);
+  H.scores[p.pi] += p.correct.length;
+  showTurnResults(p);
+}
+
+/* ---------- 4. Results ---------- */
+function showTurnResults(p) {
+  const order = H.scores.map((s,i)=>i).sort((a,b)=>H.scores[b]-H.scores[a]);
+  const medal = ['🥇','🥈','🥉'], last = H.turn+1 >= H.totalTurns;
+  const nextName = H.names[(H.turn+1) % H.names.length];
+  app.innerHTML = `
+    <div class="card center"><h1>⏰ Time's up!</h1>
+      <div class="big">${p.correct.length} ✓</div>
+      <p class="muted">${esc(H.names[p.pi])} guessed ${p.correct.length} word${p.correct.length!==1?'s':''}${p.passed.length?` and passed ${p.passed.length}`:''}.</p>
+      <div style="text-align:left">
+        ${p.correct.length?`<div class="wl">${p.correct.map(w=>`<span class="chip c">${esc(w)}</span>`).join('')}</div>`:''}
+        ${p.passed.length?`<div class="wl">${p.passed.map(w=>`<span class="chip p">${esc(w)}</span>`).join('')}</div>`:''}
+      </div></div>
+    <div class="card"><h2>📊 Scorecard</h2><table class="score">
+      ${order.map((i,r)=>`<tr><td class="rank">${medal[r]||r+1}</td><td>${esc(H.names[i])}</td>
+        <td class="num ${i===p.pi&&p.correct.length?'plus':'zero'}">${i===p.pi?'+'+p.correct.length:''}</td><td class="num">${H.scores[i]}</td></tr>`).join('')}</table></div>
+    <button id="next">${last?'See final results 🏆':`Next: ${esc(nextName)} ▶`}</button>`;
+  document.getElementById('next').onclick = () => { if (last) showFinal(); else { H.turn++; showIntro(); } };
+}
+
+function showFinal() {
+  const order = H.scores.map((s,i)=>i).sort((a,b)=>H.scores[b]-H.scores[a]);
+  const top = H.scores[order[0]], winners = order.filter(i=>H.scores[i]===top);
+  const medal = ['🥇','🥈','🥉'];
+  document.getElementById('gameNo').textContent = '';
+  app.innerHTML = `
+    <div class="card center"><h1>🏆 ${winners.map(i=>esc(H.names[i])).join(' &amp; ')} ${winners.length>1?'tie':'wins'}!</h1><p class="muted">with ${top} correct guess${top!==1?'es':''}</p></div>
+    <div class="card"><h2>Final scores</h2><table class="score">
+      ${order.map((i,r)=>`<tr><td class="rank">${medal[r]||r+1}</td><td>${esc(H.names[i])}</td><td class="num">${H.scores[i]}</td></tr>`).join('')}</table></div>
+    <button id="again">Play again (same settings)</button><button class="alt" id="cfg">Change settings</button>`;
+  document.getElementById('again').onclick = () => newGame(H.names);
+  document.getElementById('cfg').onclick = () => showSetup();
+}
+
+
+
+
+
+
+  function setThemeLabel(b){ const d=document.documentElement.dataset.theme==='dark'; b.textContent = d ? '☀️ Light' : '🌙 Dark'; b.setAttribute('aria-label', d?'Switch to light mode':'Switch to dark mode'); }
+  document.querySelectorAll('.theme-btn').forEach(b => { setThemeLabel(b); b.onclick = () => {
+    const n = document.documentElement.dataset.theme==='dark' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = n; localStorage.setItem('pg-theme', n); setThemeLabel(b); }; });
+
+showSetup();
+</script>
+</body>
+</html>
